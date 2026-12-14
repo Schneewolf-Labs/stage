@@ -1,5 +1,9 @@
 import { type Dirent, existsSync, readdirSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
+
+function modelPath(root: string, file: string): string {
+  return relative(root, file).split(sep).join('/')
+}
 
 export interface ExpressionFile {
   name: string
@@ -31,7 +35,7 @@ export function findExpressions(modelsDir: string, model: string): ExpressionFil
       else if (e.name.endsWith('.exp3.json'))
         out.push({
           name: e.name.replace(/\.exp3\.json$/, ''),
-          url: `/models/${relative(modelsDir, p)}`,
+          url: `/models/${modelPath(modelsDir, p)}`,
         })
     }
   }
@@ -57,11 +61,11 @@ export function findModels(modelsDir: string): ModelEntry[] {
         walk(p, depth + 1)
       else if (e.name.endsWith('.model3.json')) {
         const icon = entries.find((f: Dirent) => f.isFile() && ICON_RE.test(f.name))
-        const model = relative(modelsDir, p)
+        const model = modelPath(modelsDir, p)
         out.push({
           model,
           name: model.split('/')[0] ?? e.name.replace(/\.model3\.json$/, ''),
-          ...(icon ? { icon: `/models/${relative(modelsDir, join(d, icon.name))}` } : {}),
+          ...(icon ? { icon: `/models/${modelPath(modelsDir, join(d, icon.name))}` } : {}),
           expressions: findExpressions(modelsDir, model).length,
         })
       }

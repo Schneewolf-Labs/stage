@@ -49,6 +49,8 @@ let transform = { x: 0, y: 0, scale: 1 }
 let scene = { motion: { sway: 1, speed: 1, blink: 3.7, bpm: 0 }, captions: { show: true, size: 22, x: 0.15, y: 0.78, w: 0.7, h: 0.16 }, background: { color: '', image: '' }, screen: { x: 0.025, y: 0.0694, w: 0.4, h: 0.7111, show: true }, frames: [] }
 let imageTimer
 let fitNow = () => {}
+// Pixi resizes on the next animation frame. A window resize listener still sees the old screen.
+app.renderer.on('resize', () => fitNow())
 // mood -> [{id, value, blend}] from the model's .exp3 files (server finds them; see 'load' cue).
 // Applied on top of the parameter-driven moods with a fade, the way Cubism's ExpressionMotion does.
 let expressions = {}, expWeight = {}
@@ -75,6 +77,7 @@ const set = (id, v) => { const i = pidx[id]; if (i !== undefined) model.internal
 const add = (id, v) => { const i = pidx[id], c = model.internalModel.coreModel; if (i !== undefined && v) c.setParameterValueByIndex(i, c.getParameterValueByIndex(i) + v) }
 
 async function load(url) {
+  fitNow = () => {}
   if (model) { app.stage.removeChild(model); model.destroy(); model = null }
   const m = await PIXI.live2d.Live2DModel.from(url, { autoInteract: false })
   app.stage.addChild(m)
@@ -87,7 +90,7 @@ async function load(url) {
     base = { x: f.x, y: f.y, scale: f.scale, h: natural.h }
   }
   fitNow = fit
-  fit(); window.addEventListener('resize', fit)
+  fit()
   pidx = {}; m.internalModel.coreModel.getModel().parameters.ids.forEach((id, i) => { pidx[id] = i })
 
   let t = 0, last = clock()
